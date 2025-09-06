@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pokédex Simple</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <div class="container py-3">
+    <h1 class="text-center mb-3">Pokedex</h1>
+    <form id="searchForm" class="d-flex mb-3">
+      <input id="searchInput" class="form-control me-2" type="search" placeholder="Nombre o ID">
+      <button class="btn btn-primary" type="submit">Buscar</button>
+    </form>
+    <div class="d-flex justify-content-between mb-2">
+      <button id="prevBtn" class="btn btn-outline-secondary">Anterior</button>
+      <button id="nextBtn" class="btn btn-outline-secondary">Siguiente</button>
+    </div>
+    <div id="list" class="row g-2"></div>
+  </div>
+
+  <script>
+    const API_BASE = 'https://pokeapi.co/api/v2/pokemon';
+    const limit = 20;
+    let offset = 0;
+
+    function fetchJSON(url) {
+      return fetch(url).then(res => res.json());
+    }
+
+    function loadPage(off) {
+      fetchJSON(`${API_BASE}?limit=${limit}&offset=${off}`).then(data => {
+        document.getElementById('list').innerHTML = '';
+        data.results.forEach(p => {
+          fetchJSON(p.url).then(detail => {
+            const col = document.createElement('div');
+            col.className = 'col-6 col-md-4';
+            col.innerHTML = `
+              <div class="card p-2 text-center">
+                <img src="${detail.sprites.front_default}" class="mx-auto" style="width:80px">
+                <h6 class="mt-2 text-capitalize">${detail.name}</h6>
+                <small>#${detail.id}</small>
+              </div>`;
+            document.getElementById('list').appendChild(col);
+          });
+        });
+      });
+    }
+
+    document.getElementById('searchForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const val = document.getElementById('searchInput').value.trim().toLowerCase();
+      if (!val) return;
+      fetchJSON(`${API_BASE}/${val}`).then(detail => {
+        document.getElementById('list').innerHTML = `
+          <div class="col-12 text-center">
+            <img src="${detail.sprites.front_default}" style="width:120px">
+            <h4 class="text-capitalize">${detail.name}</h4>
+            <p>ID: ${detail.id}</p>
+          </div>`;
+      }).catch(() => alert('Pokémon no encontrado'));
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      offset += limit; loadPage(offset);
+    });
+
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      if (offset - limit >= 0) offset -= limit;
+      loadPage(offset);
+    });
+
+    loadPage(0);
+  </script>
+</body>
+</html>
